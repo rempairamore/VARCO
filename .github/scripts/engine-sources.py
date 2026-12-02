@@ -14,7 +14,7 @@ current formula comes first because it is kept up to date: wireguard-go's moved 
 a snapshot archive, whose checksum changed on the server, to a git tag.
 
 OUTPUT/downloads gets the source archives, patches and resources (a git checkout as
-a folder), OUTPUT/formulae the kept formulae, which say how each one was built, and
+<name>-<version>--git.tar.gz), OUTPUT/formulae the kept formulae, which say how each one was built, and
 OUTPUT/SOURCES-<arch>.txt the list.
 """
 import json
@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 manifest_path, out = Path(sys.argv[1]), Path(sys.argv[2])
@@ -70,6 +71,8 @@ def close_tap():
 packaged = sorted({(item["formula"], item["version"]) for item in manifest["files"]})
 cellar = Path(brew("--cellar").strip())
 (out / "formulae").mkdir(parents=True, exist_ok=True)
+downloads = out / "downloads"
+downloads.mkdir(exist_ok=True)
 tap_dir = None
 lines = []
 try:
@@ -91,6 +94,16 @@ try:
         print(f"Fetching the source of {name} {version} ({'as Homebrew has it now' if source == name else 'kept formula'})", flush=True)
         # The GNU mirrors that serve bash, readline and their patches are not always there.
         brew("fetch", "--formula", "--build-from-source", "--retry", source, output=False)
+        # A source fetched with git is a checkout next to the downloads. It goes out as an
+        # archive named with its version, of its files without their history, and with
+        # its symbolic links as links: some point to files only a build creates
+        # (wireguard-tools' src/wg-quick/wg).
+        checkout = cache / f"{name}--git"
+        if checkout.is_dir():
+            with tarfile.open(downloads / f"{name}-{version}--git.tar.gz", "w:gz") as archive:
+                archive.add(checkout, arcname=f"{name}-{version}",
+                            filter=lambda member: None if ".git" in Path(member.name).parts else member)
+            shutil.rmtree(checkout)
         licence = details.get("license")
         licence = licence if isinstance(licence, str) else json.dumps(licence)
         stable = details["urls"]["stable"]
@@ -99,18 +112,13 @@ finally:
     if tap_dir:
         close_tap()
 
-downloads = out / "downloads"
-downloads.mkdir(exist_ok=True)
 for item in (cache / "downloads").iterdir():
     shutil.move(str(item), downloads / item.name)
-# A source fetched with git is a checkout next to the downloads: its files, not its history.
-for checkout in cache.glob("*--git"):
-    shutil.copytree(checkout, downloads / checkout.name, ignore=shutil.ignore_patterns(".git"))
 shutil.rmtree(cache)
 arch = manifest["engines"][0]["arch"]
 (out / f"SOURCES-{arch}.txt").write_text(
     "The Homebrew formulae in the VARCO package for " + arch + ": name and version, licence,\n"
     "source. downloads/ holds their source archives, patches and resources (a git checkout\n"
-    "as a folder), formulae/ the formulae that built them.\n\n"
+    "as <name>-<version>--git.tar.gz), formulae/ the formulae that built them.\n\n"
     + "\n".join(lines) + "\n")
 print("\n".join(lines))
