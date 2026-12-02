@@ -158,6 +158,7 @@ Your profiles and private copies of their configurations live in `~/Library/Appl
 
 - `bash Tests/check.sh` runs every offline check: no VPN is started and nothing is installed.
 - Every push to `main` runs the [release workflow](.github/workflows/release.yml): the checks, then the packages for Apple silicon and Intel on GitHub's Macs, published on the release of the version in `Info.plist`. The same version gets its packages replaced; raise `CFBundleShortVersionString` and `CFBundleVersion` for a new release.
+- After each release, the [VirusTotal workflow](.github/workflows/virustotal.yml) sends the packages to [VirusTotal](https://www.virustotal.com) and adds what its antivirus engines found to the release notes. It needs the API key of a VirusTotal account in the repository secret `VT_API_KEY`; without it the scan is skipped.
 - [AI.md](AI.md) is the developer guide: where everything is, the rules the code keeps, and the manual test plan.
 - `Sources/` holds the app, `Service/` the privileged service with its XPC client and installer scripts, `Resources/` the scripts the service runs, `Tests/` the checks and `Artwork/` the tools that draw the icon.
 

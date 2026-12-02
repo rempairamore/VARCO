@@ -1,0 +1,55 @@
+# After every successful run of Release, sends the packages of the release to
+# VirusTotal and writes what its antivirus engines found into the release notes. It
+# fails, so that GitHub tells you, when an engine flags a package. It needs the
+# repository secret VT_API_KEY (the API key of a free VirusTotal account); without it
+# the scan is skipped with a warning. A release published with the workflow's own
+# token starts no other workflow, hence workflow_run instead of `release`.
+name: VirusTotal
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: virustotal
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan the packages
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      # The commit the release was built from: its Info.plist names the release.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Scan and add the results to the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VT_API_KEY" ]]; then
+            echo "::warning::There is no VT_API_KEY secret, so the packages were not sent to VirusTotal."
+            exit 0
+          fi
+          version=$(python3 -c 'import plistlib; print(plistlib.load(open("Info.plist", "rb"))["CFBundleShortVersionString"])')
+          tag="v$version"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.pkg' --dir packages
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          status=0
+          python3 .github/scripts/virustotal.py notes.md packages/*.pkg || status=$?
+          # Also when a package is flagged: the notes say which engines.
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          exit "$status"
