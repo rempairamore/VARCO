@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs as root before Installer copies the payload. It stops the old service and
+# removes the old runtime: Installer overwrites files but never removes the ones a
+# new package no longer contains, and root must not keep running a stale engine or
+# library. Nothing outside the runtime directory below is removed.
+set -u
+# Other destination volumes are left alone.
+[[ "${3:-/}" == / ]] || exit 0
+job=system/local.varcovpn.tunnelservice
+runtime=/Library/PrivilegedHelperTools/local.varcovpn.runtime
+
+loaded() { /bin/launchctl print "$job" > /dev/null 2>&1; }
+supervising() { /bin/ls -d /private/var/run/varco.* > /dev/null 2>&1; }
+
+if loaded; then
+    /bin/launchctl bootout "$job" > /dev/null 2>&1 || true
+    # bootout can return while launchd is still stopping the job. Wait up to 10 seconds.
+    attempt=0
+    while loaded && (( attempt++ < 20 )); do /bin/sleep 0.5; done
+fi
+# A supervisor of the old service notices that the service is gone and takes its
+# tunnel down by itself. Its teardown may take up to 35 seconds (tunnel.sh); wait up
+# to 45 before the files it runs are removed, as Uninstall.command does.
+attempt=0
+while supervising && (( attempt++ < 90 )); do /bin/sleep 0.5; done
+
+if [[ -d "$runtime" && ! -L "$runtime" ]]; then
+    /bin/rm -rf "$runtime"
+fi
+# postinstall reports a service that could not be replaced.
+exit 0

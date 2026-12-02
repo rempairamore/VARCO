@@ -1,0 +1,33 @@
+# Local macOS and Xcode state
+.DS_Store
+._*
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Local builds and verification tools
+/dist/
+/build/
+/.build/
+/KeychainCheck
+*.dSYM/
+
+# Leftovers of an interrupted test run, should TMPDIR point into the project
+/tmp*/
+/varco-test-*/
+
+# Python test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Private VPN configurations and credentials
+*.ovpn
+*.conf
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example

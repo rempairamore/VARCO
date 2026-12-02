@@ -1,0 +1,33 @@
+#!/bin/bash
+# Runs as root after Installer copied the payload. It loads the new service.
+set -u
+# Offline destination volumes will load the daemon on their next boot.
+[[ "${3:-/}" == / ]] || exit 0
+label=local.varcovpn.tunnelservice
+job=system/$label
+plist=/Library/LaunchDaemons/$label.plist
+
+loaded() { /bin/launchctl print "$job" > /dev/null 2>&1; }
+
+# preinstall normally unloaded the old job. One that is still loaded runs the old
+# binary, which does not accept the new client: unload it before loading the new one.
+if loaded; then
+    /bin/launchctl bootout "$job" > /dev/null 2>&1 || true
+    attempt=0
+    while loaded && (( attempt++ < 20 )); do /bin/sleep 0.5; done
+fi
+if loaded; then
+    echo "VARCO: the previous tunnel service did not stop. Restart the Mac, then install VARCO.pkg again." >&2
+    exit 1
+fi
+
+# bootstrap can fail for a moment right after a bootout. Try for about 10 seconds.
+error=
+for attempt in 1 2 3 4 5; do
+    error=$(/bin/launchctl bootstrap system "$plist" 2>&1) || true
+    if loaded; then exit 0; fi
+    /bin/sleep 2
+done
+echo "VARCO: launchd did not load $plist (${error:-no message})." >&2
+echo "VARCO: check that VARCO is allowed under Login Items in System Settings, then install VARCO.pkg again." >&2
+exit 1
