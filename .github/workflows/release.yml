@@ -1,5 +1,5 @@
 # Every push to main builds VARCO for Apple silicon and for Intel and puts the two
-# packages on the GitHub release of the version in Info.plist (v0.8.0, …). The same
+# packages on the GitHub release of the version in Info.plist (v0.9.0, …). The same
 # version gets its packages replaced; a new CFBundleShortVersionString makes a new
 # release and leaves the old ones. Each release also carries the source code of the
 # engines the packages contain (OpenVPN, the WireGuard tools and their libraries,
