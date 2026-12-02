@@ -127,3 +127,69 @@ jobs:
           else
             gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "VARCO $version" --notes-file notes.md
           fi
+
+  # The cask in rempairamore/homebrew-tap follows the release: every push to main makes
+  # new packages, so their SHA-256 changes even when the version does not. Checked with
+  # brew style and brew audit, then merged through a pull request, as for the other
+  # apps of the tap. Without the secret HOMEBREW_TAP_TOKEN it only warns.
+  tap:
+    name: Update the Homebrew tap
+    needs: release
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The same files as on the release.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: out
+          merge-multiple: true
+
+      - name: Update the cask
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TAP_TOKEN" ]]; then
+            echo "::warning::There is no HOMEBREW_TAP_TOKEN secret, so the cask in rempairamore/homebrew-tap was not updated."
+            exit 0
+          fi
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+          python3 .github/scripts/cask.py out > varco.rb
+          git clone --quiet "https://x-access-token:${TAP_TOKEN}@github.com/rempairamore/homebrew-tap.git" tap
+          cp varco.rb tap/Casks/varco.rb
+          cd tap
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "The cask already describes these packages."
+            exit 0
+          fi
+          branch="varco-$version-${GITHUB_SHA::7}"
+          git switch --quiet -c "$branch"
+          git add Casks/varco.rb
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "varco $version"
+          brew style Casks/varco.rb
+          brew tap rempairamore/tap "$PWD"
+          # Homebrew loads casks from a tap of its own only once it is trusted.
+          if brew help trust > /dev/null 2>&1; then
+            brew trust rempairamore/tap
+          fi
+          brew audit --cask --strict --online rempairamore/tap/varco
+          git push --quiet origin "$branch"
+          export GH_TOKEN="$TAP_TOKEN"
+          url=$(gh pr create --repo rempairamore/homebrew-tap --base main --head "$branch" \
+            --title "varco $version" \
+            --body "Automated update for $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$version (commit $GITHUB_SHA).")
+          gh pr merge "$url" --merge --delete-branch
+          echo "### Homebrew tap" >> "$GITHUB_STEP_SUMMARY"
+          echo "Merged $url" >> "$GITHUB_STEP_SUMMARY"

@@ -28,6 +28,14 @@ VARCO is a small menu bar app for people who reach their own servers through a V
 
 ## Install
 
+### With Homebrew
+
+```sh
+brew install --cask rempairamore/tap/varco
+```
+
+Homebrew also installs knock, for port knocking. Then open **VARCO** from Applications.
+
 ### Download
 
 1. From the [latest release](https://github.com/rempairamore/VARCO/releases/latest), download the package for your Mac: `arm64` for Apple silicon, `x86_64` for Intel. The release says which macOS version each package needs and which engines it holds: Homebrew no longer builds new versions for Intel, so the Intel package may hold older ones.
@@ -96,13 +104,15 @@ The check is `/usr/bin/nc -zv -G 1 -w 1 HOST PORT`, so the protected port must b
 
 ## Update
 
-Install the package of a newer release over the old one or, if you build VARCO yourself, quit it and run `bash Build.command` again. Your profiles, logins and settings are kept.
+Run `brew upgrade --cask rempairamore/tap/varco`, install the package of a newer release over the old one or, if you build VARCO yourself, quit it and run `bash Build.command` again. Your profiles, logins and settings are kept.
 
 If you build it yourself, rebuild also after `brew upgrade` of OpenVPN or WireGuard. VARCO runs its own copy of the engines, taken when it was built, and **Engines and knock** tells you when Homebrew has a newer version.
 
 ## Uninstall
 
-Dragging the app to the Trash is not enough. Quit VARCO and run:
+With Homebrew, `brew uninstall --cask rempairamore/tap/varco` removes VARCO; add `--zap` to remove your profiles, preferences and saved VPN logins too.
+
+Otherwise dragging the app to the Trash is not enough. Quit VARCO and run:
 
 ```sh
 bash Uninstall.command

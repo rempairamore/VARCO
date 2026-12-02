@@ -5,6 +5,7 @@ sudo, pgrep, defaults and security are stand-ins that only record how they were
 called, with HOME in a temporary directory. What the copy would run as root is never
 executed at all: it is compared with the text of the script.
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -275,6 +276,44 @@ class GateTests(unittest.TestCase):
         ignored = (PROJECT / ".gitignore").read_text().splitlines()
         for pattern in ["/tmp*/", "/varco-test-*/", "/dist/"]:
             self.assertIn(pattern, ignored)
+
+
+class CaskTests(unittest.TestCase):
+    """The Homebrew cask (.github/homebrew/varco.rb) and the script that fills it in."""
+
+    TEMPLATE = PROJECT / ".github/homebrew/varco.rb"
+
+    def test_the_cask_removes_what_the_uninstaller_removes(self):
+        cask = self.TEMPLATE.read_text()
+        script = UNINSTALL.read_text()
+        paths = [removal.split()[-1] for removal in SYSTEM_REMOVALS]
+        paths += [USER_REMOVALS[0].split('"')[1].replace("$HOME", "~"),
+                  "~/Library/Preferences/local.varcovpn.client.plist"]
+        for path in paths:
+            self.assertIn('"%s"' % path, cask, "the cask does not remove " + path)
+        for name in ["local.varcovpn.tunnelservice", "local.varcovpn.package", "local.varcovpn.client.openvpn",
+                     "defaults delete local.varcovpn.client"]:
+            self.assertIn(name, script, "Uninstall.command no longer removes " + name)
+        for piece in ['launchctl: "local.varcovpn.tunnelservice"', '"local.varcovpn.package"',
+                      "delete-generic-password ", "-s local.varcovpn.client.openvpn"]:
+            self.assertIn(piece, cask)
+
+    def test_the_cask_is_filled_in_from_the_built_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            for arch, minos in [("arm64", "15.0"), ("x86_64", "14.0")]:
+                (out / ("VARCO-1.2.3-%s.pkg" % arch)).write_bytes(arch.encode())
+                (out / ("manifest-%s.json" % arch)).write_text(
+                    '{"files": [{"path": "bin/wg", "minos": "%s"}, {"path": "lib/x.dylib", "minos": "11.0"}]}' % minos)
+            done = subprocess.run(["python3", str(PROJECT / ".github/scripts/cask.py"), folder],
+                                  capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        cask = done.stdout
+        self.assertIn('version "1.2.3"', cask)
+        for arch, key in [("arm64", "arm:   "), ("x86_64", "intel: ")]:
+            self.assertIn('%s"%s"' % (key, hashlib.sha256(arch.encode()).hexdigest()), cask)
+        self.assertIn('depends_on macos: :sequoia', cask, "the oldest macOS of both packages is the higher one")
+        self.assertNotRegex(cask, r"@[A-Z0-9_]+@")
 
 
 if __name__ == "__main__":
