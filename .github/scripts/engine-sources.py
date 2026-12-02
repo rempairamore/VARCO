@@ -8,8 +8,9 @@ it installed:
     python3 .github/scripts/engine-sources.py dist/manifest.json OUTPUT
 
 OUTPUT/downloads gets what `brew fetch --build-from-source` downloads for each
-formula (its source archive, its patches and its resources), OUTPUT/formulae the
-formula, which says how it was built, and OUTPUT/SOURCES-<arch>.txt the list.
+formula: its source archive, its patches and resources, and the formula itself
+(<hash>--<name>.rb), which says how it was built. OUTPUT/SOURCES-<arch>.txt is the
+list.
 """
 import json
 import os
@@ -20,7 +21,8 @@ from pathlib import Path
 
 manifest_path, out = Path(sys.argv[1]), Path(sys.argv[2])
 manifest = json.loads(manifest_path.read_text())
-cache = out / "cache"
+# Absolute: Homebrew fails on a relative HOMEBREW_CACHE ("different prefix").
+cache = (out / "cache").resolve()
 # A cache of its own, so that exactly what is fetched here goes out; no update, so
 # that the formulae are the ones that were packaged.
 env = dict(os.environ, HOMEBREW_CACHE=str(cache), HOMEBREW_NO_AUTO_UPDATE="1")
@@ -37,7 +39,6 @@ def brew(*args, output=True):
 
 
 packaged = sorted({(item["formula"], item["version"]) for item in manifest["files"]})
-(out / "formulae").mkdir(parents=True, exist_ok=True)
 lines = []
 for name, version in packaged:
     info = json.loads(brew("info", "--json=v2", "--formula", name))["formulae"][0]
@@ -48,7 +49,10 @@ for name, version in packaged:
     print(f"Fetching the source of {name} {version}", flush=True)
     # The GNU mirrors that serve bash, readline and their patches are not always there.
     brew("fetch", "--formula", "--build-from-source", "--retry", name, output=False)
-    (out / "formulae" / f"{name}-{version}.rb").write_text(brew("cat", "--formula", name))
+    # Without a local homebrew-core (GitHub's runners, most Macs) the fetch downloads the
+    # formula too. With one, it reads it there, and `brew cat` prints it.
+    if not any(item.name.endswith(f"--{name}.rb") for item in (cache / "downloads").iterdir()):
+        (cache / "downloads" / f"local--{name}.rb").write_text(brew("cat", "--formula", name))
     licence = info.get("license")
     licence = licence if isinstance(licence, str) else json.dumps(licence)
     lines.append(f"{name} {version}\t{licence}\t{info['urls']['stable']['url']}")
@@ -61,6 +65,7 @@ shutil.rmtree(cache)
 arch = manifest["engines"][0]["arch"]
 (out / f"SOURCES-{arch}.txt").write_text(
     "The Homebrew formulae in the VARCO package for " + arch + ": name and version, licence,\n"
-    "source. Their downloads are in downloads/, the formulae that built them in formulae/.\n\n"
+    "source. downloads/ holds their source archives, patches and resources, and the\n"
+    "formulae (.rb) that built them.\n\n"
     + "\n".join(lines) + "\n")
 print("\n".join(lines))

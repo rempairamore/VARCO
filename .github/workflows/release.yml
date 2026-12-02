@@ -60,14 +60,16 @@ jobs:
           mv dist/VARCO.pkg "out/VARCO-$version-${{ matrix.arch }}.pkg"
           mv dist/manifest.json "out/manifest-${{ matrix.arch }}.json"
 
-      - name: Download the source code of the packaged engines
-        run: python3 .github/scripts/engine-sources.py "out/manifest-${{ matrix.arch }}.json" sources
-
+      # Kept with the run before anything else can fail, so that it can be downloaded
+      # from there even when no release follows.
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.arch }}
           path: out/
           if-no-files-found: error
+
+      - name: Download the source code of the packaged engines
+        run: python3 .github/scripts/engine-sources.py "out/manifest-${{ matrix.arch }}.json" sources
 
       - uses: actions/upload-artifact@v7
         with:
