@@ -13,10 +13,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/popover-dark.png">
-    <img src="docs/popover.png" width="376" alt="The VARCO menu bar popover: a connected WireGuard VPN with its time, other VPNs with grey switches, and two doors with their knock buttons">
-  </picture>
+  <img src="docs/popover-dark.png" width="376" alt="The VARCO menu bar popover: a connected WireGuard VPN with its time, other VPNs with grey switches, and two doors with their knock buttons">
 </p>
 
 VARCO is a small menu bar app for people who reach their own servers through a VPN. Import a WireGuard or OpenVPN profile, turn on its switch, and you are connected, without typing an administrator password each time. If the server hides behind port knocking, VARCO knocks first.
@@ -85,10 +82,7 @@ The check is `/usr/bin/nc -zv -G 1 -w 1 HOST PORT`, so the protected port must b
 ## A quick tour
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/window-dark.png">
-    <img src="docs/window.png" width="760" alt="The VARCO profiles window: a sidebar with the VPN and door knocking profiles and the VARCO settings, and the details of a connected WireGuard profile">
-  </picture>
+  <img src="docs/window-dark.png" width="760" alt="The VARCO profiles window: a sidebar with the VPN and door knocking profiles and the VARCO settings, and the details of a connected WireGuard profile">
 </p>
 
 - **The popover** shows the current session and its time at the top, then your VPNs and your doors, six per page. While one VPN is on, the other switches are grey.
