@@ -85,7 +85,7 @@ private struct VPNSwitch: View {
         // A button, so that keyboard navigation reaches it; disabled, it ignores clicks.
         Button { configuration.isOn.toggle() } label: {
             ZStack(alignment: on ? .trailing : .leading) {
-                Capsule().fill(on ? Color(nsColor: .systemGreen) : (enabled ? Color.primary.opacity(0.16) : Theme.lockedTrack))
+                Capsule().fill(on ? Theme.okFill : (enabled ? Color.primary.opacity(0.16) : Theme.lockedTrack))
                 Circle().fill(enabled ? Color.white : Theme.lockedKnob)
                     .shadow(color: .black.opacity(enabled ? 0.22 : 0), radius: 1.5, y: 1)
                     .padding(2)
@@ -145,9 +145,9 @@ struct KnockButton: View {
         let look = monitor.look(profile)
         let reason = m.whyUnavailable(profile) ?? (status == .checking ? "A check is running." : nil)
         let resumes = profile.checksEnabled && !monitoring
-        let colour: Color = look == .open ? Color(nsColor: .systemGreen) : (look == .busy ? Theme.caution : Theme.error)
+        let colour: Color = look == .open ? Theme.okFill : (look == .busy ? Theme.caution : Theme.error)
         Button { m.activateDoor(profile) } label: {
-            Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            Image(systemName: "hand.raised.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.onFill)
                 .frame(width: 40, height: 24)
                 .background(Capsule().fill(colour))
                 .contentShape(Capsule())

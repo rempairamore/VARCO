@@ -186,12 +186,14 @@ final class StatusBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     /// The profiles window: a sidebar that reaches the top of the window, like System
-    /// Settings. Its title is the name of the pane (WindowTitle). It remembers its frame
-    /// from one run to the next.
+    /// Settings, and a title bar that shows the pane under it (in the dark appearance,
+    /// Dracula's background) instead of a band of its own. Its title is the name of the
+    /// pane (WindowTitle). It remembers its frame from one run to the next.
     private func makeWindow<Content: View>(_ content: Content) -> NSWindow {
         let w = NSWindow(contentViewController: NSHostingController(rootView: content))
         w.title = "VARCO"
         w.styleMask = [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView]
+        w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
         w.hidesOnDeactivate = false
         w.setContentSize(NSSize(width: 900, height: 600))

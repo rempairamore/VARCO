@@ -152,7 +152,7 @@ private struct VPNStatusText: View {
         let current = m.active == profile.id
         if current, m.door == .connected, let since = m.connectedSince {
             HStack(spacing: 5) {
-                Circle().fill(Color(nsColor: .systemGreen)).frame(width: 7, height: 7).accessibilityHidden(true)
+                Circle().fill(Theme.okFill).frame(width: 7, height: 7).accessibilityHidden(true)
                 Text("Connected for")
                 Text(since, style: .timer).monospacedDigit()
             }

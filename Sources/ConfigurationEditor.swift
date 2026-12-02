@@ -29,6 +29,7 @@ struct ConfigurationEditor: View {
         }.padding(20)
         .frame(minWidth: 600, idealWidth: 760, maxWidth: .infinity, minHeight: 440, idealHeight: 580, maxHeight: .infinity)
         .background(ResizableSheet())
+        .draculaSurface()
         .onAppear {
             do {
                 text = try ConfigurationCheck.text(of: Data(contentsOf: URL(fileURLWithPath: profile.path)))

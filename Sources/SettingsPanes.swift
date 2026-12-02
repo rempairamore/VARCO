@@ -74,7 +74,7 @@ private struct StateMark: View {
     var body: some View {
         switch kind {
         case .fine:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("OK")
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.okFill).accessibilityLabel("OK")
         case .pending:
             Image(systemName: "circle.dashed").foregroundStyle(.secondary).accessibilityLabel("Checking")
         case .attention:

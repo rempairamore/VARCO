@@ -59,12 +59,14 @@ struct Dashboard: View {
     var body: some View {
         NavigationSplitView {
             ProfilesSidebar(route: route, query: $query, importFiles: { m.importFiles() }, newDoor: newDoor)
+                .draculaSurface(Theme.Dracula.sidebar)
                 .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 320)
         } detail: {
             VStack(spacing: 0) {
                 WindowNotices(showLogs: showLogs)
                 detail.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .draculaSurface()
         }
         .background(WindowTitle(title: title))
         .onAppear {

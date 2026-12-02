@@ -43,6 +43,7 @@ struct Tray: View {
             }.font(.callout).foregroundStyle(.secondary)
         }
         .buttonStyle(.plain).padding(16).frame(width: 350)
+        .draculaSurface()
         .onAppear {
             // Open on the page of the VPN in use.
             if let index = vpns.firstIndex(where: { $0.id == m.active }) { vpnPage = Paging.page(of: index) }

@@ -190,6 +190,7 @@ struct Editor: View {
             .font(.callout).padding(.horizontal, 20).padding(.vertical, 12)
         }
         .frame(width: 560, height: 640)
+        .draculaSurface()
         .onChange(of: focus) { now in
             if let lastFocus { visited.insert(lastFocus) }
             lastFocus = now

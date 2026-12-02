@@ -1,36 +1,82 @@
 import SwiftUI
 import AppKit
 
-/// The colours of VARCO, in one place. Everything else follows the system appearance.
+/// The colours of VARCO, in one place. In the light appearance VARCO follows the system;
+/// in the dark one it uses the Dracula palette (draculatheme.com). The menu bar is the
+/// system's, so the status item keeps its own colours (MenuBarArt).
 enum Theme {
-    /// The accent for text, symbols and thin lines: the colour of the connected glyph in
-    /// the menu bar (`MenuBarArt.accent`), mint in the dark appearance and a darker green
-    /// of the same hue in the light one, where mint is too pale.
-    static let accent = Color(nsColor: NSColor(name: nil) { appearance in
-        NSColor(cgColor: MenuBarArt.accent(dark: MenuBarArt.isDark(appearance))) ?? .systemGreen
-    })
+    /// The colours of Dracula that VARCO uses, as sRGB values.
+    enum Dracula {
+        static let background: UInt32 = 0x282A36
+        /// Darker than the background, for the sidebar, as Dracula's editor themes do.
+        static let sidebar: UInt32 = 0x21222C
+        static let currentLine: UInt32 = 0x44475A
+        static let comment: UInt32 = 0x6272A4
+        static let green: UInt32 = 0x50FA7B
+        static let orange: UInt32 = 0xFFB86C
+        static let purple: UInt32 = 0xBD93F9
+        static let red: UInt32 = 0xFF5555
+    }
 
-    /// Something went wrong.
-    static let error = Color(nsColor: .systemRed)
-    /// Something needs attention, or is under way.
-    static let caution = Color(nsColor: .systemOrange)
+    static func isDark(_ appearance: NSAppearance) -> Bool {
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    static func srgb(_ v: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
 
     /// A colour for each appearance, as sRGB values such as 0xDCDCDC.
     static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        func colour(_ v: UInt32) -> NSColor {
-            NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
-                    blue: CGFloat(v & 0xFF) / 255, alpha: 1)
-        }
-        return Color(nsColor: NSColor(name: nil) { appearance in
-            colour(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
-        })
+        Color(nsColor: NSColor(name: nil) { srgb(isDark($0) ? dark : light) })
     }
 
-    /// Green that reads as text on the popover: Apple's accessible green in the light
-    /// appearance, the system green in the dark one.
-    static let ok = dynamic(light: 0x248A3D, dark: 0x30D158)
+    /// The system's colour in the light appearance, a Dracula one in the dark.
+    static func dracula(_ dark: UInt32, light: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { isDark($0) ? srgb(dark) : light })
+    }
+
+    /// The accent for text, symbols and thin lines: a dark green in the light appearance
+    /// (#0A7557, 5.6:1 against white), Dracula's purple in the dark one.
+    static let accent = dynamic(light: 0x0A7557, dark: Dracula.purple)
+    /// Something went wrong.
+    static let error = dracula(Dracula.red, light: .systemRed)
+    /// Something needs attention, or is under way.
+    static let caution = dracula(Dracula.orange, light: .systemOrange)
+    /// Green that reads as text: Apple's accessible green in the light appearance.
+    static let ok = dynamic(light: 0x248A3D, dark: Dracula.green)
+    /// Green for fills and lamps: a switch that is on, a door found open.
+    static let okFill = dracula(Dracula.green, light: .systemGreen)
+    /// A symbol on one of those fills: white, or Dracula's background on its bright colours.
+    static let onFill = dracula(Dracula.background, light: .white)
     /// The track and the knob of a switch that cannot be used now: plainly grey, so it
     /// does not look like a switch that is off and can be turned on.
-    static let lockedTrack = dynamic(light: 0xDCDCDC, dark: 0x3A3A3C)
-    static let lockedKnob = dynamic(light: 0xB4B4B4, dark: 0x5E5E60)
+    static let lockedTrack = dynamic(light: 0xDCDCDC, dark: Dracula.currentLine)
+    static let lockedKnob = dynamic(light: 0xB4B4B4, dark: Dracula.comment)
+}
+
+/// Dracula's background and accent on a surface (the popover, the profiles window and
+/// its sheets) in the dark appearance; nothing at all in the light one. The text stays
+/// the system's, near-white in the dark appearance: setting a foreground, even the
+/// system's own, would undo the shades macOS gives secondary values and the sidebar of
+/// a window in the background. It changes values, never the structure of the views, so
+/// switching the appearance keeps their state.
+private struct DraculaSurface: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let background: UInt32
+
+    func body(content: Content) -> some View {
+        let dark = scheme == .dark
+        content
+            .tint(dark ? Color(nsColor: Theme.srgb(Theme.Dracula.purple)) : nil)
+            .scrollContentBackground(dark ? .hidden : .automatic)
+            .background(dark ? Color(nsColor: Theme.srgb(background)) : Color.clear)
+    }
+}
+
+extension View {
+    func draculaSurface(_ background: UInt32 = Theme.Dracula.background) -> some View {
+        modifier(DraculaSurface(background: background))
+    }
 }

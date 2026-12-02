@@ -3,7 +3,8 @@ import AppKit
 /// The pictures of the status item, made from the Tunnel glyph (Sources/TunnelGlyph.swift).
 /// Everything but the connected glyph is a template image, which macOS tints for a
 /// light or a dark menu bar. The connected glyph keeps its colour: mint on a dark menu
-/// bar, the darker green of `Theme.accent` on a light one.
+/// bar, a darker green of the same hue on a light one. The menu bar is the system's, so
+/// the Dracula colours of the popover and the window (Theme) do not apply here.
 enum MenuBarArt {
     static let size = NSSize(width: TunnelGlyph.side, height: TunnelGlyph.side)
 
@@ -36,7 +37,7 @@ enum MenuBarArt {
 
     /// The colour of the connected glyph for a menu bar of this appearance: mint
     /// (#6BF0C9) on a dark one, #0A7557 on a light one, where mint is too pale (about
-    /// 1.4:1 against white; #0A7557 reaches 5.6:1). `Theme.accent` is the same colour.
+    /// 1.4:1 against white; #0A7557 reaches 5.6:1).
     static func accent(dark: Bool) -> CGColor {
         dark ? CGColor(srgbRed: 107 / 255, green: 240 / 255, blue: 201 / 255, alpha: 1)
              : CGColor(srgbRed: 10 / 255, green: 117 / 255, blue: 87 / 255, alpha: 1)

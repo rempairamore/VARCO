@@ -108,13 +108,13 @@ private struct SidebarProfileRow: View {
     private var lamp: (colour: Color, words: String)? {
         if profile.kind == .door {
             switch monitor.look(profile) {
-            case .open: return (Color(nsColor: .systemGreen), "Open")
+            case .open: return (Theme.okFill, "Open")
             case .busy: return (Theme.caution, "Checking")
             case .closed: return nil
             }
         }
         guard m.active == profile.id else { return nil }
-        return m.door == .connected ? (Color(nsColor: .systemGreen), "Connected") : (Theme.caution, m.message)
+        return m.door == .connected ? (Theme.okFill, "Connected") : (Theme.caution, m.message)
     }
 
     var body: some View {

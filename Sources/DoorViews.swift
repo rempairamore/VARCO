@@ -9,7 +9,7 @@ struct DoorLamp: View {
     var body: some View {
         let status = monitor.states[profile.id] ?? .inactive
         let watched = profile.checksEnabled && status != .inactive
-        let color: Color = !watched ? .gray : status == .open ? .green : (status == .checking ? Theme.caution : Theme.error)
+        let color: Color = !watched ? .gray : status == .open ? Theme.okFill : (status == .checking ? Theme.caution : Theme.error)
         let summary = DoorSummary.text(profile, status: status, issue: monitor.issues[profile.id], result: monitor.results[profile.id])
         Circle().fill(color).frame(width: 10, height: 10)
             .help(summary)
