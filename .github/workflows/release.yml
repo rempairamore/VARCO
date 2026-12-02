@@ -1,0 +1,117 @@
+# Every push to main builds VARCO for Apple silicon and for Intel and puts the two
+# packages on the GitHub release of the version in Info.plist (v0.8.0, …). The same
+# version gets its packages replaced; a new CFBundleShortVersionString makes a new
+# release and leaves the old ones. Each release also carries the source code of the
+# engines the packages contain (OpenVPN, the WireGuard tools and their libraries,
+# several of them GPL).
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the running build pointless.
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Package (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          # GitHub's last Intel image, supported until August 2027.
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the processor
+        run: test "$(uname -m)" = "${{ matrix.arch }}"
+
+      - name: Install the VPN engines
+        run: brew install openvpn wireguard-tools wireguard-go
+
+      # Build.command runs every check of the project first (Tests/check.sh).
+      - name: Check and build the package
+        run: VARCO_NO_OPEN=1 bash Build.command
+
+      - name: Name the package
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+          mkdir out
+          mv dist/VARCO.pkg "out/VARCO-$version-${{ matrix.arch }}.pkg"
+          mv dist/manifest.json "out/manifest-${{ matrix.arch }}.json"
+
+      - name: Download the source code of the packaged engines
+        run: python3 .github/scripts/engine-sources.py "out/manifest-${{ matrix.arch }}.json" sources
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sources-${{ matrix.arch }}
+          path: sources/
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # With its credentials: the tag of the release is moved with git.
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: out
+          merge-multiple: true
+
+      # The two processors share the source archives: same name, same content.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sources-*
+          path: sources
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import plistlib; print(plistlib.load(open("Info.plist", "rb"))["CFBundleShortVersionString"])')
+          tag="v$version"
+          tar -czf "out/VARCO-$version-engine-sources.tar.gz" -C sources .
+          python3 .github/scripts/release-notes.py out > notes.md
+          assets=(out/*.pkg out/*.json out/*.tar.gz)
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # The same version again: the tag moves to this commit, the packages are replaced.
+            git tag -f "$tag" "$GITHUB_SHA"
+            git push -f origin "refs/tags/$tag"
+            gh release edit "$tag" --title "VARCO $version" --notes-file notes.md
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "VARCO $version" --notes-file notes.md
+          fi

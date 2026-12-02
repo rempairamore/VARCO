@@ -29,15 +29,19 @@ VARCO is a small menu bar app for people who reach their own servers through a V
 - **No password prompts.** A small background service starts the VPN for you. It obeys only the app it was built with, and checks every configuration before it runs it.
 - **Logins in the Keychain.** OpenVPN usernames and passwords are never written to your files or shown again.
 
-## Requirements
-
-- macOS 13 Ventura or later, on Apple silicon or Intel
-- [Homebrew](https://brew.sh)
-- The Xcode Command Line Tools: `xcode-select --install`
-
 ## Install
 
-VARCO is built on the Mac that runs it: there is no ready-made download.
+### Download
+
+1. From the [latest release](https://github.com/rempairamore/VARCO/releases/latest), download the package for your Mac: `arm64` for Apple silicon, `x86_64` for Intel. The release says which macOS version each package needs.
+2. Open it. The package is not signed with an Apple Developer ID, so macOS stops it the first time: open **System Settings → Privacy & Security**, click **Open Anyway**, and open the package again.
+3. Follow the installer, which asks for an administrator password once, then open **VARCO** from Applications. Its icon appears in the menu bar.
+
+To open doors with port knocking, also install [Homebrew](https://brew.sh) and run `brew install knock`.
+
+### Build it yourself
+
+On macOS 13 or later, with [Homebrew](https://brew.sh) and the Xcode Command Line Tools (`xcode-select --install`):
 
 ```sh
 # 1. The engines you need: all of them, or only some
@@ -49,7 +53,7 @@ cd VARCO
 bash Build.command
 ```
 
-`Build.command` first runs the project's checks (a few minutes; nothing is installed and no VPN is started), then builds `dist/VARCO.pkg` and opens it. Follow the installer, which asks for an administrator password once, then open **VARCO** from Applications. Its icon appears in the menu bar.
+`Build.command` first runs the project's checks (a few minutes; nothing is installed and no VPN is started), then builds `dist/VARCO.pkg` and opens it in the installer.
 
 > [!NOTE]
 > macOS may ask you to allow VARCO's background service under **System Settings → General → Login Items**. VARCO tells you when, with a button that takes you there.
@@ -98,9 +102,9 @@ The check is `/usr/bin/nc -zv -G 1 -w 1 HOST PORT`, so the protected port must b
 
 ## Update
 
-Quit VARCO and run `bash Build.command` again. Your profiles, logins and settings are kept.
+Install the package of a newer release over the old one or, if you build VARCO yourself, quit it and run `bash Build.command` again. Your profiles, logins and settings are kept.
 
-Rebuild also after `brew upgrade` of OpenVPN or WireGuard. VARCO runs its own copy of the engines, taken when you build, and **Engines and knock** tells you when Homebrew has a newer version.
+If you build it yourself, rebuild also after `brew upgrade` of OpenVPN or WireGuard. VARCO runs its own copy of the engines, taken when it was built, and **Engines and knock** tells you when Homebrew has a newer version.
 
 ## Uninstall
 
@@ -118,7 +122,7 @@ It shows what it will remove and asks before it starts: the app, the background 
 | --- | --- |
 | *macOS is not running the VPN service of VARCO* | Allow VARCO under **System Settings → General → Login Items**. |
 | *The installed VPN service is from another build of VARCO* | Install the package again: the app and the service must come from the same build. |
-| The Keychain asks for your password after an update | Choose **Always Allow**. Every build is signed for this Mac only, so macOS sees it as a new app. |
+| The Keychain asks for your password after an update | Choose **Always Allow**. Each build is signed ad hoc, so macOS sees it as a new app. |
 | *The VPN server did not answer* (OpenVPN) | The network may block OpenVPN over UDP. Try the TCP version of the profile, another server or another network. |
 | A profile is refused on import | VARCO names the file and the line. Scripts, plugins, unsupported options and missing certificate files are refused. |
 | Doors do nothing | Install knock with `brew install knock`, then look at **Engines and knock**. |
@@ -127,7 +131,7 @@ It shows what it will remove and asks before it starts: the app, the background 
 
 - VARCO connects one VPN at a time.
 - Logins that need you during the connection, such as one-time codes or a passphrase on a private key, are not supported.
-- VARCO is signed ad hoc and not notarized. The package holds Homebrew's OpenVPN and WireGuard for your Mac's processor and macOS version: build it on each Mac instead of passing it on.
+- VARCO is signed ad hoc and not notarized, so macOS asks you to confirm the package the first time. Each package holds Homebrew's OpenVPN and WireGuard for one processor, and runs on the macOS version its release names or later.
 
 <details>
 <summary><strong>What the installer puts on your Mac</strong></summary>
@@ -153,6 +157,7 @@ Your profiles and private copies of their configurations live in `~/Library/Appl
 ## For developers
 
 - `bash Tests/check.sh` runs every offline check: no VPN is started and nothing is installed.
+- Every push to `main` runs the [release workflow](.github/workflows/release.yml): the checks, then the packages for Apple silicon and Intel on GitHub's Macs, published on the release of the version in `Info.plist`. The same version gets its packages replaced; raise `CFBundleShortVersionString` and `CFBundleVersion` for a new release.
 - [AI.md](AI.md) is the developer guide: where everything is, the rules the code keeps, and the manual test plan.
 - `Sources/` holds the app, `Service/` the privileged service with its XPC client and installer scripts, `Resources/` the scripts the service runs, `Tests/` the checks and `Artwork/` the tools that draw the icon.
 
@@ -160,4 +165,4 @@ Your profiles and private copies of their configurations live in `~/Library/Appl
 
 VARCO is free software, released under the [GNU General Public License v3.0](LICENSE).
 
-The package you build also contains OpenVPN and WireGuard tools from Homebrew, each under its own license. OpenVPN is a registered trademark of OpenVPN Inc., and WireGuard is a registered trademark of Jason A. Donenfeld. VARCO is not affiliated with either; their marks appear only to name the protocols.
+The packages also contain OpenVPN, the WireGuard tools and the libraries they use, built by Homebrew, each under its own license; every release carries their source code. OpenVPN is a registered trademark of OpenVPN Inc., and WireGuard is a registered trademark of Jason A. Donenfeld. VARCO is not affiliated with either; their marks appear only to name the protocols.

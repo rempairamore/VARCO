@@ -26,7 +26,7 @@ for script in Build.command Uninstall.command Resources/tunnel.sh Resources/dns-
     [[ -x "$script" ]] || { echo "$script must be executable."; exit 1; }
 done
 python3 -B -c 'import ast, sys; [ast.parse(open(p).read(), p) for p in sys.argv[1:]]' \
-    Service/package-runtime.py Tests/*.py
+    Service/package-runtime.py Tests/*.py .github/scripts/*.py
 
 if [[ $(uname -s) == Darwin ]]; then
     sdk=$(xcrun --sdk macosx --show-sdk-path)

@@ -89,6 +89,9 @@ cat > "$stage/components.plist" <<'PLIST'
 <key>BundleOverwriteAction</key><string>upgrade</string>
 </dict></array></plist>
 PLIST
+# What the package holds, next to it: the release workflow reads it for the notes and
+# for the source code of the engines (.github/scripts).
+install -m 0644 "$runtime/manifest.json" dist/manifest.json
 /usr/bin/pkgbuild --root "$payload" --ownership recommended --install-location / \
     --scripts Service/Installer --component-plist "$stage/components.plist" --identifier local.varcovpn.package \
     --version "$version" "$stage/VARCO.pkg"
