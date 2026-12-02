@@ -89,6 +89,7 @@ private struct GeneralSettings: View {
     /// What macOS says, asked when the pane appears and after every change.
     @State private var state = LoginItem.State.off
     @State private var problem = ""
+    @AppStorage(AppearanceChoice.key) private var appearance = AppearanceChoice.system
 
     private func change(_ on: Bool) {
         do {
@@ -101,7 +102,16 @@ private struct GeneralSettings: View {
     }
 
     var body: some View {
-        SettingsSection(title: "General") {
+        SettingsSection(title: "General",
+                        note: "The appearance of this window and of the popover. Dark uses the Dracula colours; the menu bar follows macOS.") {
+            LabeledContent("Appearance") {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(AppearanceChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
             Toggle("Start VARCO at login", isOn: Binding(get: { state != .off }, set: { change($0) }))
             if state == .needsApproval {
                 HStack(alignment: .firstTextBaseline) {

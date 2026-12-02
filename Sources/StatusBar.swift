@@ -21,6 +21,8 @@ final class StatusBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let route = WindowRoute()
     private var outsideClicks: Any?
     private var listener: AnyCancellable?
+    /// Follows the appearance chosen under General.
+    private var appearanceChoice: AnyCancellable?
     private var motion: Task<Void, Never>?
     /// Redraws the connected glyph, which keeps its colour, when the menu bar turns
     /// light or dark (MenuBarArt).
@@ -47,6 +49,9 @@ final class StatusBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // connection time, more or fewer profiles.
         tray.sizingOptions = [.preferredContentSize]
         panel.contentViewController = tray
+        // The choice is applied at once, also while the window or the popover is open.
+        appearanceChoice = UserDefaults.standard.publisher(for: \.appearance)
+            .sink { [weak self] _ in Task { @MainActor in self?.applyAppearance() } }
         // The status item shows the session, never the text of a status: MenuBarState
         // (Sources/SessionStatus.swift) derives from the phase and the last failure.
         listener = model.$active.combineLatest(model.$status, model.$lastFailure, model.$profiles)
@@ -194,6 +199,7 @@ final class StatusBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         w.title = "VARCO"
         w.styleMask = [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView]
         w.titlebarAppearsTransparent = true
+        w.appearance = AppearanceChoice.current.appearance
         w.isReleasedWhenClosed = false
         w.hidesOnDeactivate = false
         w.setContentSize(NSSize(width: 900, height: 600))
@@ -203,6 +209,13 @@ final class StatusBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         w.setFrameUsingName("VARCO.window")
         w.setFrameAutosaveName("VARCO.window")
         return w
+    }
+
+    /// The appearance chosen under General, for the window and the popover; nil follows macOS.
+    private func applyAppearance() {
+        let chosen = AppearanceChoice.current.appearance
+        panel.appearance = chosen
+        window?.appearance = chosen
     }
 
     /// Brings a window of VARCO to the front. Opening a window is the one reason to

@@ -95,6 +95,7 @@ The check is `/usr/bin/nc -zv -G 1 -w 1 HOST PORT`, so the protected port must b
 
 - **The popover** shows the current session and its time at the top, then your VPNs and your doors, six per page. While one VPN is on, the other switches are grey.
 - **The profiles window** is laid out like System Settings: your profiles on the left, with **General**, **VPN service**, **Engines and knock** and **Logs** under them, and the details of the selected profile on the right.
+- **Appearance**, under **General**, follows macOS or keeps VARCO always light or always dark. Dark uses the [Dracula](https://draculatheme.com) colours.
 - **Logs** keeps the last 1,000 VPN and knocking events since VARCO opened. You can search, copy and export them. The background service writes its own log to `/Library/Logs/VARCO/tunnel-service.log` and never records keys or passwords.
 - **The menu bar icon** is a tunnel: still when idle, moving while VARCO connects, lit when the VPN is up, and with a small badge when the last connection failed.
 

@@ -56,6 +56,41 @@ enum Theme {
     static let lockedKnob = dynamic(light: 0xB4B4B4, dark: Dracula.comment)
 }
 
+/// The appearance chosen under General: macOS's, or always light or dark. It is kept in
+/// the preferences as `appearance`; StatusBar gives it to the profiles window, whose
+/// sheets take it from there, and to the popover. The menu bar and the system alerts
+/// stay with macOS.
+enum AppearanceChoice: String, CaseIterable {
+    case system, light, dark
+    static let key = "appearance"
+
+    static var current: AppearanceChoice {
+        AppearanceChoice(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system
+    }
+
+    var title: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+
+    /// nil follows macOS.
+    var appearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
+extension UserDefaults {
+    /// The choice, observable with key-value observing: the property has the name of the key.
+    @objc dynamic var appearance: String? { string(forKey: AppearanceChoice.key) }
+}
+
 /// Dracula's background and accent on a surface (the popover, the profiles window and
 /// its sheets) in the dark appearance; nothing at all in the light one. The text stays
 /// the system's, near-white in the dark appearance: setting a foreground, even the
