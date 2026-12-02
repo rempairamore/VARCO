@@ -33,7 +33,7 @@ VARCO is a small menu bar app for people who reach their own servers through a V
 
 ### Download
 
-1. From the [latest release](https://github.com/rempairamore/VARCO/releases/latest), download the package for your Mac: `arm64` for Apple silicon, `x86_64` for Intel. The release says which macOS version each package needs.
+1. From the [latest release](https://github.com/rempairamore/VARCO/releases/latest), download the package for your Mac: `arm64` for Apple silicon, `x86_64` for Intel. The release says which macOS version each package needs and which engines it holds: Homebrew no longer builds new versions for Intel, so the Intel package may hold older ones.
 2. Open it. The package is not signed with an Apple Developer ID, so macOS stops it the first time: open **System Settings → Privacy & Security**, click **Open Anyway**, and open the package again.
 3. Follow the installer, which asks for an administrator password once, then open **VARCO** from Applications. Its icon appears in the menu bar.
 

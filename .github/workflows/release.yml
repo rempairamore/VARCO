@@ -48,9 +48,9 @@ jobs:
       - name: Check the processor
         run: test "$(uname -m)" = "${{ matrix.arch }}"
 
-      # Everything at Homebrew's current version: a dependency the runner image already
-      # had (bash on the Intel image) would otherwise stay old, and Homebrew offers the
-      # source of the current version only.
+      # Everything at the newest version Homebrew has for this Mac: a dependency the
+      # runner image came with would otherwise stay as old as the image. On Intel that
+      # is the last bottle Homebrew built for Intel, older than on Apple silicon.
       - name: Install the VPN engines
         run: |
           engines="openvpn wireguard-tools wireguard-go"
