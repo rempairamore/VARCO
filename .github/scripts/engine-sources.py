@@ -26,8 +26,14 @@ cache = out / "cache"
 env = dict(os.environ, HOMEBREW_CACHE=str(cache), HOMEBREW_NO_AUTO_UPDATE="1")
 
 
-def brew(*args):
-    return subprocess.run(["brew", *args], check=True, capture_output=True, text=True, env=env).stdout
+def brew(*args, output=True):
+    # Homebrew's messages go to the log of the job, so that a failure says why.
+    try:
+        done = subprocess.run(["brew", *args], check=True, text=True, env=env,
+                              stdout=subprocess.PIPE if output else None)
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"brew {' '.join(args)} failed (exit {error.returncode}): Homebrew says why above.")
+    return done.stdout
 
 
 packaged = sorted({(item["formula"], item["version"]) for item in manifest["files"]})
@@ -39,7 +45,9 @@ for name, version in packaged:
     # The Cellar version may carry a revision (1.31.0_1): the source is the same.
     if version.split("_")[0] != offered:
         sys.exit(f"{name}: the package holds {version}, but Homebrew now offers {offered}.")
-    brew("fetch", "--formula", "--build-from-source", name)
+    print(f"Fetching the source of {name} {version}", flush=True)
+    # The GNU mirrors that serve bash, readline and their patches are not always there.
+    brew("fetch", "--formula", "--build-from-source", "--retry", name, output=False)
     (out / "formulae" / f"{name}-{version}.rb").write_text(brew("cat", "--formula", name))
     licence = info.get("license")
     licence = licence if isinstance(licence, str) else json.dumps(licence)

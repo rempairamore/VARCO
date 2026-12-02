@@ -23,6 +23,8 @@ jobs:
   build:
     name: Package (${{ matrix.arch }})
     strategy:
+      # One processor failing does not cancel the other: every run shows both.
+      fail-fast: false
       matrix:
         include:
           - arch: arm64
